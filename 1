@@ -1,0 +1,139 @@
+#include <iostream>
+#include <cmath>   // Для sqrt() та pow()
+#include <cstdlib> // Для rand() та srand()
+#include <ctime>   // Для time()
+
+// 1. Структура для представлення точки
+struct Point {
+    double x;
+    double y;
+};
+
+// Прототипи функцій
+double calculateArea(const Point* points, int size);
+bool validateRectangle(const Point* points);
+void inputManual(Point* points);
+void generateRandom(Point* points);
+
+int main() {
+    std::srand(static_cast<unsigned int>(std::time(nullptr)));
+    
+    const int numVertices = 4;
+    // Створення динамічного масиву точок
+    Point* rectangle = new Point[numVertices];
+    
+    int choice;
+    bool valid = false;
+
+    std::cout << "=== Rectangle Area Calculator (by Coordinates) ===\n";
+    
+    while (!valid) {
+        std::cout << "\nChoose coordinate source:\n";
+        std::cout << "1 - Input coordinates manually\n";
+        std::cout << "2 - Generate coordinates randomly\n";
+        std::cout << "Enter choice: ";
+        std::cin >> choice;
+
+        if (choice == 1) {
+            inputManual(rectangle);
+        } else if (choice == 2) {
+            generateRandom(rectangle);
+        } else {
+            std::cout << "Invalid choice! Please try again.\n";
+            continue;
+        }
+
+        // Перевірка на коректність (чи утворюють точки прямокутник)
+        valid = validateRectangle(rectangle);
+        if (!valid) {
+            std::cout << "ERROR: These coordinates do not form a valid rectangle! Try again.\n";
+        }
+    }
+
+    // Обчислення площі через функцію
+    double area = calculateArea(rectangle, numVertices);
+
+    std::cout << "\n================ RESULT ================\n";
+    std::cout << "The calculated area of the rectangle is: " << area << "\n";
+    std::cout << "========================================\n";
+
+    // Очищення динамічної пам'яті
+    delete[] rectangle;
+
+    return 0;
+}
+
+// 2. Функція введення координат вручну
+void inputManual(Point* points) {
+    std::cout << "\nEnter coordinates for 4 vertices in order (e.g., clockwise):\n";
+    for (int i = 0; i < 4; i++) {
+        std::cout << "Vertex " << i + 1 << " (x y): ";
+        std::cin >> points[i].x >> points[i].y;
+    }
+}
+
+// 3. Функція генерації випадкових координат (створює гарантований прямокутник для простоти)
+void generateRandom(Point* points) {
+    // Генеруємо випадкову початкову точку та ширину/висоту
+    double x1 = (rand() % 20) - 10; // від -10 до 10
+    double y1 = (rand() % 20) - 10;
+    double width = (rand() % 15) + 1;  // від 1 до 15
+    double height = (rand() % 15) + 1; // від 1 до 15
+
+    // Задаємо правильні вершини прямокутника, паралельного осям
+    points[0] = {x1, y1};
+    points[1] = {x1 + width, y1};
+    points[2] = {x1 + width, y1 + height};
+    points[3] = {x1, y1 + height};
+
+    std::cout << "\nGenerated Coordinates:\n";
+    for (int i = 0; i < 4; i++) {
+        std::cout << "Vertex " << i + 1 << ": (" << points[i].x << ", " << points[i].y << ")\n";
+    }
+}
+
+// 4. Функція перевірки геометричної коректності прямокутника
+bool validateRectangle(const Point* points) {
+    // Перевірка, чи не збігаються точки
+    for (int i = 0; i < 4; i++) {
+        for (int j = i + 1; j < 4; j++) {
+            if (points[i].x == points[j].x && points[i].y == points[j].y) {
+                return false;
+            }
+        }
+    }
+
+    // Вектори сторін для перевірки перпендикулярності (скалярний добуток має бути 0)
+    // Вектор 0->1
+    double v1x = points[1].x - points[0].x;
+    double v1y = points[1].y - points[0].y;
+    // Вектор 1->2
+    double v2x = points[2].x - points[1].x;
+    double v2y = points[2].y - points[1].y;
+    // Вектор 2->3
+    double v3x = points[3].x - points[2].x;
+    double v3y = points[3].y - points[2].y;
+
+    // Скалярні добутки суміжних сторін (з невеликою похибкою для float)
+    double dot1 = v1x * v2x + v1y * v2y;
+    double dot2 = v2x * v3x + v2y * v3y;
+
+    return (std::abs(dot1) < 1e-6 && std::abs(dot2) < 1e-6);
+}
+
+// 5. Головна функція обчислення площі за вказівником на масив
+double calculateArea(const Point* points, int size) {
+    if (size < 4) return 0.0;
+
+    // Формула відстані: sqrt((x2-x1)^2 + (y2-y1)^2)
+    // Розраховуємо дві суміжні сторони: сторона А (0->1) та сторона B (1->2)
+    double sideA = std::sqrt(std::pow(points[1].x - points[0].x, 2) + std::pow(points[1].y - points[0].y, 2));
+    double sideB = std::sqrt(std::pow(points[2].x - points[1].x, 2) + std::pow(points[2].y - points[1].y, 2));
+
+    std::cout << "\nCalculated sides:\n";
+    std::cout << "Side A length = " << sideA << "\n";
+    std::cout << "Side B length = " << sideB << "\n";
+
+    // Площа прямокутника S = A * B
+    return sideA * sideB;
+}
